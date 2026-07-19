@@ -38,11 +38,22 @@ jobs:
           if [ "$HOUR" == "15" ] && [ "$MINUTE" == "30" ]; then PRAYER="المغرب"; fi
           if [ "$HOUR" == "18" ] && [ "$MINUTE" == "00" ]; then PRAYER="العشاء"; fi
 
-          MESSAGE="🕌 حان الآن وقت صلاة $PRAYER\nلا تنسَ ذكر الله واستغفاره 🤲\n\n📅 $(date -u +%Y-%m-%d)"
+          MESSAGE="🕌 حان الآن وقت صلاة ${PRAYER}%0Aلا تنسَ ذكر الله واستغفاره 🤲%0A%0A📅 $(date -u +%Y-%m-%d)"
 
           echo "إرسال تذكير: $PRAYER"
+          echo "الرسالة: $MESSAGE"
 
-          curl -s -X GET "https://api.callmebot.com/whatsapp.php"             -d "phone=${{ secrets.PHONE }}"             -d "text=${MESSAGE}"             -d "apikey=${{ secrets.APIKEY }}"             || echo "⚠️ قد يكون هناك خطأ في الاتصال"
+          # ✅ استخدام GET مع curl
+          RESPONSE=$(curl -s -X GET "https://api.callmebot.com/whatsapp.php?phone=${{ secrets.PHONE }}&text=${MESSAGE}&apikey=${{ secrets.APIKEY }}")
+
+          echo "الرد: $RESPONSE"
+
+          if echo "$RESPONSE" | grep -q "OK\|success"; then
+            echo "✅ تم الإرسال بنجاح!"
+          else
+            echo "⚠️ الرد: $RESPONSE"
+            echo "تحقق من إعداداتك"
+          fi
 
       - name: ✅ Log Success
-        run: echo "✅ تم إرسال التذكير بنجاح!"
+        run: echo "✅ اكتملت العملية!"

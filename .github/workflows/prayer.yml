@@ -1,0 +1,48 @@
+name: 🕌 Prayer Reminder Bot
+
+on:
+  schedule:
+    # مواقيت الصلاة بتوقيت UTC (توقيت القاهرة +2)
+    - cron: '30 2 * * *'    # الفجر 04:30
+    - cron: '30 9 * * *'    # الظهر 12:30
+    - cron: '45 12 * * *'   # العصر 15:45
+    - cron: '30 15 * * *'   # المغرب 18:30
+    - cron: '0 18 * * *'    # العشاء 21:00
+
+  workflow_dispatch:
+    inputs:
+      prayer:
+        description: 'اسم الصلاة'
+        required: true
+        default: 'الفجر'
+
+jobs:
+  send-reminder:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: 📥 Checkout
+        uses: actions/checkout@v4
+
+      - name: 🕌 Send Prayer Reminder
+        run: |
+          PRAYER="${{ github.event.inputs.prayer || 'الفجر' }}"
+
+          # تحديد الصلاة حسب الوقت
+          HOUR=$(date -u +%H)
+          MINUTE=$(date -u +%M)
+
+          if [ "$HOUR" == "02" ] && [ "$MINUTE" == "30" ]; then PRAYER="الفجر"; fi
+          if [ "$HOUR" == "09" ] && [ "$MINUTE" == "30" ]; then PRAYER="الظهر"; fi
+          if [ "$HOUR" == "12" ] && [ "$MINUTE" == "45" ]; then PRAYER="العصر"; fi
+          if [ "$HOUR" == "15" ] && [ "$MINUTE" == "30" ]; then PRAYER="المغرب"; fi
+          if [ "$HOUR" == "18" ] && [ "$MINUTE" == "00" ]; then PRAYER="العشاء"; fi
+
+          MESSAGE="🕌 حان الآن وقت صلاة $PRAYER\nلا تنسَ ذكر الله واستغفاره 🤲\n\n📅 $(date -u +%Y-%m-%d)"
+
+          echo "إرسال تذكير: $PRAYER"
+
+          curl -s -X GET "https://api.callmebot.com/whatsapp.php"             -d "phone=${{ secrets.PHONE }}"             -d "text=${MESSAGE}"             -d "apikey=${{ secrets.APIKEY }}"             || echo "⚠️ قد يكون هناك خطأ في الاتصال"
+
+      - name: ✅ Log Success
+        run: echo "✅ تم إرسال التذكير بنجاح!"

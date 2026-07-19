@@ -1,0 +1,542 @@
+<!DOCTYPE html>
+<html dir="rtl" lang="ar">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🕌 بوت تذكير الصلاة</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body { 
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; 
+            background: linear-gradient(135deg, #0f0c29 0%, #302b63 50%, #24243e 100%); 
+            color: #fff; 
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container { max-width: 900px; margin: 0 auto; }
+
+        h1 { 
+            text-align: center; 
+            margin-bottom: 10px; 
+            font-size: 2.5em;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+        }
+
+        .subtitle {
+            text-align: center;
+            color: #aaa;
+            margin-bottom: 30px;
+            font-size: 1.1em;
+        }
+
+        .status { 
+            background: rgba(255,255,255,0.1); 
+            padding: 20px; 
+            border-radius: 15px; 
+            margin-bottom: 25px;
+            text-align: center;
+            font-size: 1.2em;
+            border: 1px solid rgba(255,255,255,0.2);
+            backdrop-filter: blur(10px);
+        }
+
+        .prayer-grid { 
+            display: grid; 
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); 
+            gap: 15px; 
+            margin-bottom: 30px;
+        }
+
+        .prayer-card { 
+            background: rgba(255,255,255,0.05); 
+            border-radius: 20px; 
+            padding: 25px; 
+            text-align: center;
+            border: 2px solid transparent;
+            transition: all 0.4s ease;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .prayer-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 4px;
+            background: transparent;
+            transition: all 0.4s;
+        }
+
+        .prayer-card:hover {
+            transform: translateY(-5px);
+            background: rgba(255,255,255,0.1);
+        }
+
+        .prayer-card.active { 
+            border-color: #e94560; 
+            background: rgba(233, 69, 96, 0.1);
+            transform: scale(1.05);
+            box-shadow: 0 10px 30px rgba(233, 69, 96, 0.3);
+        }
+
+        .prayer-card.active::before {
+            background: #e94560;
+        }
+
+        .prayer-card.sent {
+            border-color: #00d9ff;
+            background: rgba(0, 217, 255, 0.1);
+        }
+
+        .prayer-card.sent::before {
+            background: #00d9ff;
+        }
+
+        .prayer-icon { font-size: 2.5em; margin-bottom: 10px; }
+
+        .prayer-name { 
+            font-size: 1.3em; 
+            margin-bottom: 8px; 
+            color: #fff;
+            font-weight: 600;
+        }
+
+        .prayer-time { 
+            font-size: 2em; 
+            color: #e94560; 
+            font-weight: bold;
+            font-family: 'Courier New', monospace;
+        }
+
+        .countdown { 
+            margin-top: 12px; 
+            font-size: 0.95em; 
+            color: #aaa;
+            padding: 5px 10px;
+            background: rgba(0,0,0,0.2);
+            border-radius: 20px;
+            display: inline-block;
+        }
+
+        .controls {
+            background: rgba(255,255,255,0.05);
+            padding: 25px;
+            border-radius: 20px;
+            margin-bottom: 20px;
+            border: 1px solid rgba(255,255,255,0.1);
+        }
+
+        .controls h3 {
+            margin-bottom: 20px;
+            text-align: center;
+            font-size: 1.3em;
+        }
+
+        .input-group {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        input {
+            padding: 14px 18px;
+            border-radius: 12px;
+            border: 2px solid rgba(255,255,255,0.2);
+            background: rgba(255,255,255,0.05);
+            color: #fff;
+            font-size: 1em;
+            transition: all 0.3s;
+        }
+
+        input:focus {
+            outline: none;
+            border-color: #e94560;
+            background: rgba(255,255,255,0.1);
+        }
+
+        input::placeholder { color: #888; }
+
+        .btn-group {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+
+        button { 
+            padding: 14px 28px;
+            border-radius: 12px; 
+            border: none; 
+            font-size: 1em;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            flex: 1;
+            min-width: 150px;
+        }
+
+        .btn-primary { 
+            background: linear-gradient(135deg, #e94560, #c13651); 
+            color: white; 
+        }
+
+        .btn-primary:hover { 
+            transform: translateY(-2px);
+            box-shadow: 0 5px 20px rgba(233, 69, 96, 0.4);
+        }
+
+        .btn-secondary { 
+            background: rgba(255,255,255,0.1); 
+            color: white; 
+            border: 2px solid rgba(255,255,255,0.3);
+        }
+
+        .btn-secondary:hover {
+            background: rgba(255,255,255,0.2);
+        }
+
+        .btn-success {
+            background: linear-gradient(135deg, #00d9ff, #0099cc);
+            color: white;
+        }
+
+        .btn-success:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 20px rgba(0, 217, 255, 0.4);
+        }
+
+        .btn-warning {
+            background: linear-gradient(135deg, #ffaa00, #ff8800);
+            color: white;
+        }
+
+        .log {
+            margin-top: 20px;
+            padding: 20px;
+            background: rgba(0,0,0,0.3);
+            border-radius: 15px;
+            max-height: 250px;
+            overflow-y: auto;
+            text-align: left;
+            font-family: 'Courier New', monospace;
+            font-size: 0.9em;
+            border: 1px solid rgba(255,255,255,0.1);
+        }
+
+        .log-entry {
+            padding: 5px 0;
+            border-bottom: 1px solid rgba(255,255,255,0.05);
+        }
+
+        .log-time { color: #00d9ff; }
+        .log-success { color: #00ff88; }
+        .log-error { color: #ff4444; }
+        .log-info { color: #ffaa00; }
+
+        .footer {
+            text-align: center;
+            margin-top: 30px;
+            padding: 20px;
+            color: #888;
+            font-size: 0.9em;
+        }
+
+        .auto-status {
+            display: inline-block;
+            padding: 5px 15px;
+            border-radius: 20px;
+            font-size: 0.85em;
+            margin-top: 10px;
+        }
+
+        .auto-status.active {
+            background: rgba(0, 255, 136, 0.2);
+            color: #00ff88;
+        }
+
+        .auto-status.inactive {
+            background: rgba(255, 68, 68, 0.2);
+            color: #ff4444;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+
+        .pulse {
+            animation: pulse 2s infinite;
+        }
+
+        @media (max-width: 600px) {
+            h1 { font-size: 1.8em; }
+            .prayer-time { font-size: 1.5em; }
+            .btn-group { flex-direction: column; }
+            button { width: 100%; }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🕌 بوت تذكير الصلاة</h1>
+        <p class="subtitle">يرسل تذكيرات تلقائية إلى واتساب في مواقيت الصلاة</p>
+
+        <div class="status" id="status">
+            <span class="pulse">⏳</span> جاري تحميل المواقيت...
+        </div>
+
+        <div class="prayer-grid" id="prayers"></div>
+
+        <div class="controls">
+            <h3>⚙️ الإعدادات</h3>
+            <div class="input-group">
+                <input type="text" id="city" placeholder="المدينة (مثال: Cairo)" value="Cairo">
+                <input type="text" id="country" placeholder="الدولة (مثال: Egypt)" value="Egypt">
+                <input type="text" id="phone" placeholder="رقم الواتساب (مثال: 2010xxxxxxx)">
+                <input type="text" id="apikey" placeholder="CallMeBot API Key">
+            </div>
+            <div class="btn-group">
+                <button class="btn-primary" onclick="updateTimes()">🔄 تحديث المواقيت</button>
+                <button class="btn-success" onclick="testMessage()">📱 اختبار رسالة</button>
+                <button class="btn-warning" onclick="toggleAuto()" id="autoBtn">▶️ تشغيل التلقائي</button>
+            </div>
+            <div style="text-align: center; margin-top: 15px;">
+                <span class="auto-status inactive" id="autoStatus">التلقائي: متوقف</span>
+            </div>
+        </div>
+
+        <div class="log" id="log">
+            <div class="log-entry"><span class="log-time">[--:--:--]</span> مرحباً! اضبط إعداداتك واضغط "تشغيل التلقائي"</div>
+        </div>
+
+        <div class="footer">
+            <p>📅 آخر تحديث: <span id="lastUpdate">-</span></p>
+            <p>🤖 يعمل بـ JavaScript + GitHub Actions | لا يحتاج Python أو خادم</p>
+        </div>
+    </div>
+
+    <script>
+        const API_URL = "https://api.aladhan.com/v1/timingsByCity";
+        let prayers = {};
+        let autoMode = false;
+        let checkInterval;
+        let sentPrayers = new Set(); // لتجنب الإرسال المكرر
+
+        const prayerIcons = {
+            "الفجر": "🌙",
+            "الشروق": "🌅",
+            "الظهر": "☀️",
+            "العصر": "🌤️",
+            "المغرب": "🌇",
+            "العشاء": "✨"
+        };
+
+        function log(msg, type = 'info') {
+            const logEl = document.getElementById('log');
+            const time = new Date().toLocaleTimeString('ar-EG');
+            const typeClass = type === 'success' ? 'log-success' : type === 'error' ? 'log-error' : 'log-info';
+            const icon = type === 'success' ? '✅' : type === 'error' ? '❌' : 'ℹ️';
+
+            logEl.innerHTML += `<div class="log-entry"><span class="log-time">[${time}]</span> <span class="${typeClass}">${icon} ${msg}</span></div>`;
+            logEl.scrollTop = logEl.scrollHeight;
+        }
+
+        async function getPrayerTimes() {
+            const city = document.getElementById('city').value.trim() || 'Cairo';
+            const country = document.getElementById('country').value.trim() || 'Egypt';
+
+            try {
+                log(`جاري جلب مواقيت ${city}...`, 'info');
+                const response = await fetch(`${API_URL}?city=${encodeURIComponent(city)}&country=${encodeURIComponent(country)}&method=5`);
+
+                if (!response.ok) throw new Error(`HTTP ${response.status}`);
+
+                const data = await response.json();
+
+                if (data.code !== 200) throw new Error(data.data || 'خطأ في API');
+
+                prayers = {
+                    "الفجر": data.data.timings.Fajr,
+                    "الشروق": data.data.timings.Sunrise,
+                    "الظهر": data.data.timings.Dhuhr,
+                    "العصر": data.data.timings.Asr,
+                    "المغرب": data.data.timings.Maghrib,
+                    "العشاء": data.data.timings.Isha
+                };
+
+                displayPrayers();
+                document.getElementById('lastUpdate').textContent = new Date().toLocaleString('ar-EG');
+                log('تم تحديث المواقيت بنجاح', 'success');
+                return true;
+            } catch (e) {
+                log('خطأ: ' + e.message, 'error');
+                return false;
+            }
+        }
+
+        function displayPrayers() {
+            const container = document.getElementById('prayers');
+            const now = new Date();
+            let nextPrayer = null;
+            let minDiff = Infinity;
+
+            container.innerHTML = '';
+
+            for (const [name, time] of Object.entries(prayers)) {
+                const [h, m] = time.split(':').map(Number);
+                const prayerTime = new Date();
+                prayerTime.setHours(h, m, 0, 0);
+
+                // إذا مرّ وقت الصلاة، احسب لليوم التالي
+                if (prayerTime < now) {
+                    prayerTime.setDate(prayerTime.getDate() + 1);
+                }
+
+                const diff = prayerTime - now;
+                const hours = Math.floor(diff / 3600000);
+                const minutes = Math.floor((diff % 3600000) / 60000);
+
+                if (diff < minDiff && diff > 0) {
+                    minDiff = diff;
+                    nextPrayer = name;
+                }
+
+                const isNext = name === nextPrayer;
+                const isSent = sentPrayers.has(name);
+                const countdown = isNext ? `⏰ بعد ${hours}س ${minutes}د` : isSent ? '✅ تم الإرسال' : '';
+
+                const cardClass = isSent ? 'sent' : isNext ? 'active' : '';
+
+                container.innerHTML += `
+                    <div class="prayer-card ${cardClass}">
+                        <div class="prayer-icon">${prayerIcons[name] || '🕌'}</div>
+                        <div class="prayer-name">${name}</div>
+                        <div class="prayer-time">${time}</div>
+                        <div class="countdown">${countdown}</div>
+                    </div>
+                `;
+            }
+
+            const city = document.getElementById('city').value || 'Cairo';
+            document.getElementById('status').innerHTML = 
+                nextPrayer ? 
+                `🎯 الصلاة القادمة: <strong>${nextPrayer}</strong> (${prayers[nextPrayer]}) | 📍 ${city}` :
+                `📍 ${city} | جميع الصلوات تمت`;
+        }
+
+        async function sendWhatsApp(prayerName, isTest = false) {
+            const phone = document.getElementById('phone').value.trim();
+            const apikey = document.getElementById('apikey').value.trim();
+
+            if (!phone) {
+                log('أدخل رقم الهاتف أولاً', 'error');
+                return false;
+            }
+
+            if (!apikey) {
+                log('أدخل CallMeBot API Key أولاً', 'error');
+                return false;
+            }
+
+            const prefix = isTest ? '🧪 اختبار: ' : '🕌 ';
+            const message = `${prefix}حان الآن وقت صلاة ${prayerName}\nلا تنسَ ذكر الله واستغفاره 🤲\n\n📅 ${new Date().toLocaleDateString('ar-EG')}`;
+
+            const url = `https://api.callmebot.com/whatsapp.php?phone=${phone}&text=${encodeURIComponent(message)}&apikey=${apikey}`;
+
+            try {
+                log(`جاري إرسال تذكير ${prayerName}...`, 'info');
+                const response = await fetch(url);
+                const result = await response.text();
+
+                if (result.includes('OK') || result.includes('success')) {
+                    log(`تم إرسال تذكير ${prayerName} بنجاح`, 'success');
+                    if (!isTest) sentPrayers.add(prayerName);
+                    displayPrayers();
+                    return true;
+                } else {
+                    log('فشل: ' + result, 'error');
+                    return false;
+                }
+            } catch (e) {
+                log('فشل الإرسال: ' + e.message, 'error');
+                return false;
+            }
+        }
+
+        function checkPrayerTime() {
+            const now = new Date();
+            const currentTime = `${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')}`;
+            const currentSeconds = now.getSeconds();
+
+            // فحص فقط في بداية الدقيقة (0-5 ثواني) لتجنب الإرسال المكرر
+            if (currentSeconds > 5) return;
+
+            for (const [name, time] of Object.entries(prayers)) {
+                if (time === currentTime && name !== 'الشروق' && !sentPrayers.has(name)) {
+                    log(`🕌 حان وقت ${name}!`, 'info');
+                    sendWhatsApp(name);
+                }
+            }
+
+            // إعادة تعيين sentPrayers عند منتصف الليل
+            if (currentTime === '00:00') {
+                sentPrayers.clear();
+                log('تم إعادة تعيين الإرسالات لليوم الجديد', 'info');
+            }
+        }
+
+        function toggleAuto() {
+            autoMode = !autoMode;
+            const btn = document.getElementById('autoBtn');
+            const status = document.getElementById('autoStatus');
+
+            if (autoMode) {
+                btn.textContent = '⏹️ إيقاف التلقائي';
+                btn.classList.remove('btn-warning');
+                btn.classList.add('btn-secondary');
+                status.textContent = 'التلقائي: يعمل ✅';
+                status.classList.remove('inactive');
+                status.classList.add('active');
+                log('التشغيل التلقائي مفعل - فحص كل 10 ثوانٍ', 'success');
+
+                // فحص كل 10 ثوانٍ (دقيقة كافية للتقاط الوقت)
+                checkInterval = setInterval(checkPrayerTime, 10000);
+
+                // فحص فوري
+                checkPrayerTime();
+            } else {
+                btn.textContent = '▶️ تشغيل التلقائي';
+                btn.classList.remove('btn-secondary');
+                btn.classList.add('btn-warning');
+                status.textContent = 'التلقائي: متوقف';
+                status.classList.remove('active');
+                status.classList.add('inactive');
+                log('التشغيل التلقائي متوقف', 'info');
+                clearInterval(checkInterval);
+            }
+        }
+
+        function testMessage() {
+            sendWhatsApp('الفجر', true);
+        }
+
+        function updateTimes() {
+            getPrayerTimes();
+        }
+
+        // تحميل أولي
+        getPrayerTimes();
+
+        // تحديث العرض كل دقيقة
+        setInterval(displayPrayers, 60000);
+
+        // تحديث المواقيت كل ساعة
+        setInterval(getPrayerTimes, 3600000);
+    </script>
+</body>
+</html>
